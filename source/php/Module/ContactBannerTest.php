@@ -6,6 +6,12 @@ namespace Modularity {
     class Module
     {
         public int $ID = 1;
+        public array $fields = [];
+
+        protected function getFields(): array
+        {
+            return $this->fields;
+        }
     }
 }
 
@@ -22,14 +28,9 @@ namespace Modularity\Helper {
 }
 
 namespace {
-    function get_field(string $name, int $id): mixed
+    function sanitize_title(string $title): string
     {
-        return match ($name) {
-            'mod_contactbanner_display_options',
-            'mod_contactbanner_hours_list',
-            'mod_contactbanner_cta_list' => [],
-            default => false,
-        };
+        return $title;
     }
 
     function __(string $text, string $domain): string
@@ -45,6 +46,21 @@ namespace ModularityContactBanner\Module {
 
     class ContactBannerTest extends TestCase
     {
+        public function testPreviewReadsModuleFieldsWithoutRequiringCtaRows(): void
+        {
+            WpService::$service = new FakeWpService(['applyFilters' => 'arrow_forward']);
+            $module = new ContactBanner();
+            $module->fields = [
+                'mod_contactbanner_main_content' => 'Unsaved text',
+                'mod_contactbanner_cta_list' => false,
+            ];
+
+            $data = $module->data();
+
+            self::assertSame('Unsaved text', $data['mainContent']);
+            self::assertSame([], $data['ctaList']);
+        }
+
         public function testCtaIconUsesFilteredValue(): void
         {
             $service = new FakeWpService(['applyFilters' => 'custom_icon']);
