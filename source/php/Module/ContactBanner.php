@@ -12,7 +12,6 @@ class ContactBanner extends \Modularity\Module
 {
     public $slug = 'contact-banner';
     public $supports = [];
-    public $isBlockCompatible = true;
 
     public function init()
     {
@@ -28,13 +27,14 @@ class ContactBanner extends \Modularity\Module
     public function data(): array
     {
         $data = [];
+        $fields = $this->getFields();
         $wpService = \Modularity\Helper\WpService::get();
         $fieldNamespace = 'mod_contactbanner_';
 
-        $data['mainContent'] = get_field($fieldNamespace . 'main_content', $this->ID);
-        $data['headerBusinessHours'] = get_field($fieldNamespace . 'header_business_hours', $this->ID);
-        $data['displayOptions'] = (array) get_field($fieldNamespace . 'display_options', $this->ID);
-        $data['hours'] = (array) get_field($fieldNamespace . 'hours_list', $this->ID);
+        $data['mainContent'] = $fields[$fieldNamespace . 'main_content'] ?? '';
+        $data['headerBusinessHours'] = $fields[$fieldNamespace . 'header_business_hours'] ?? '';
+        $data['displayOptions'] = (array) ($fields[$fieldNamespace . 'display_options'] ?? []);
+        $data['hours'] = (array) ($fields[$fieldNamespace . 'hours_list'] ?? []);
 
         $data['openHours'] = [];
 
@@ -44,7 +44,7 @@ class ContactBanner extends \Modularity\Module
             }
         }
 
-        $data['abnormalHours'] = get_field($fieldNamespace . 'abnormalities_business_hours', $this->ID);
+        $data['abnormalHours'] = $fields[$fieldNamespace . 'abnormalities_business_hours'] ?? false;
 
         if (empty($data['abnormalHours']['text'])) {
             $data['abnormalHours'] = false;
@@ -57,7 +57,8 @@ class ContactBanner extends \Modularity\Module
         $data['language'] = $this->getLanguage();
 
         //Map module data to camel case vars
-        $data['ctaList'] = get_field($fieldNamespace . 'cta_list', $this->ID);
+        $ctaList = $fields[$fieldNamespace . 'cta_list'] ?? [];
+        $data['ctaList'] = is_array($ctaList) ? $ctaList : [];
 
         //Rename array items (cta)
         \array_walk($data['ctaList'], function (&$item) use ($fieldNamespace) {
@@ -93,7 +94,7 @@ class ContactBanner extends \Modularity\Module
         $data['uniqueID'] = !empty($this->ID) ? $this->ID : rand(1000, 9999);
 
         //Editor defined anchor, used as id so the module can be linked to with #anchor
-        $data['anchor'] = $this->sanitizeAnchor((string) get_field($fieldNamespace . 'anchor', $this->ID));
+        $data['anchor'] = $this->sanitizeAnchor((string) ($fields[$fieldNamespace . 'anchor'] ?? ''));
         $data['elementId'] = $data['anchor'] ?: 'contact-' . $data['uniqueID'];
 
         return $data;
